@@ -246,3 +246,15 @@ Fixes:
 
 Known and harmless: a key from a hardware keyboard (or `adb shell input
 keyevent`) hides the touch overlay until the next touch. That is by design.
+
+## Releases
+
+* `tools/make-release-key.ps1` creates the signing key once, outside the
+  repository (`%USERPROFILE%\.meritous-release\meritous-release.jks`). Keep
+  a backup of it and its password: updates only install over an existing
+  copy if they are signed with the same key.
+* `tools/build-release.ps1` asks for the password and builds
+  `dist/meritous-<version>.apk` (signed, verified with apksigner).
+  `dist/`, `*.jks` and `*.keystore` are git-ignored.
+* Native code is built with `-ffile-prefix-map`, so the build machine's
+  folder names don't end up in `libmain.so`.

@@ -25,9 +25,26 @@ android {
         }
     }
 
+    // Release signing: the keystore lives outside the repository and its
+    // details come from environment variables set by tools/build-release.ps1.
+    signingConfigs {
+        release {
+            def ks = System.getenv('MERITOUS_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('MERITOUS_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('MERITOUS_KEY_ALIAS') ?: 'meritous'
+                keyPassword System.getenv('MERITOUS_KEY_PASSWORD') ?: System.getenv('MERITOUS_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            if (System.getenv('MERITOUS_KEYSTORE')) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

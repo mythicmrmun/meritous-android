@@ -33,6 +33,14 @@ endif()
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
+# Keep the build machine's folder names out of the binaries (__FILE__ strings
+# and debug info): paths are recorded relative to the source/build tree.
+if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+    add_compile_options(
+        "-ffile-prefix-map=${CMAKE_SOURCE_DIR}/="
+        "-ffile-prefix-map=${CMAKE_BINARY_DIR}/=")
+endif()
+
 # Gradle's debug variant builds with CMAKE_BUILD_TYPE=Debug, which the NDK
 # compiles at -O0. The game then spends about half a core converting frames, so
 # optimise native code in debug APKs too (debug info is kept).
