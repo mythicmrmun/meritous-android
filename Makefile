@@ -36,10 +36,10 @@ CP_R=cp -r --preserve=timestamps
 
 # Compilations flags
 CFLAGS ?= -O2 -g -Wall
-#CFLAGS := $(CFLAGS) $(shell sdl-config --cflags)  # only work for env
-override CFLAGS += $(shell sdl-config --cflags)    # work both env and cmdline
-override CPPFLAGS += -MD -MP -DDATADIR='"$(pkgdatadir)"' -DLOCALEDIR='"$(localedir)"'
-LDLIBS = -lSDL_mixer -lSDL_image $(shell sdl-config --libs) -lz -lm
+#CFLAGS := $(CFLAGS) $(shell sdl2-config --cflags)  # only work for env
+override CFLAGS += $(shell sdl2-config --cflags)    # work both env and cmdline
+override CPPFLAGS += -MD -MP -DENABLE_NLS -DDATADIR='"$(pkgdatadir)"' -DLOCALEDIR='"$(localedir)"'
+LDLIBS = -lSDL2_mixer -lSDL2_image $(shell sdl2-config --libs) -lz -lm
 
 all: meritous
 .PHONY: all clean po/meritous.pot
@@ -54,7 +54,8 @@ OBJS = 	src/levelblit.o \
 	src/audio.o \
 	src/boss.o \
 	src/ending.o \
-	src/i18n.o
+	src/i18n.o \
+	src/platform.o
 DEPS = $(OBJS:.o=.d)
 -include $(DEPS)
 

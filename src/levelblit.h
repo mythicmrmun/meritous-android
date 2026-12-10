@@ -24,6 +24,9 @@
 #ifndef LEVELBLIT_H
 #define LEVELBLIT_H
 
+#include <SDL.h>
+#include "platform.h"
+
 #define PLAYERW 16
 #define PLAYERH 24
 

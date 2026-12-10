@@ -1,0 +1,115 @@
+# Meritous for modern Android: porting notes
+
+This is a port of **Meritous 1.5** by Lancer-X/ASCEAI (later maintained by
+Sylvain Beucler and Pascal Audoux) from SDL 1.2 to SDL2. It targets modern
+64-bit Android with touch controls, and it also builds on desktop.
+
+Meritous is free software under the **GNU GPL, version 3 or later** (see
+`COPYING`). All changes described here are under the same licence. Original
+credits are in `README` and in the in-game help file (`dat/d/helpfile.txt`).
+
+## Source
+
+- Upstream: `https://salsa.debian.org/games-team/meritous.git`, tag
+  `upstream/1.5` (commit 24627b0). It was imported unchanged as the first commit
+  of this repository.
+- `icon.png` is a symlink upstream. Here it is a plain copy of
+  `share/icons/hicolor/256x256/apps/meritous.png`.
+
+## Music
+
+Upstream does not ship the music. According to `dat/m/README-music.txt`, the
+original tracker modules cannot legally be redistributed, so **this port
+bundles no music**. The game runs normally without it and plays sound effects
+only.
+
+The game still plays `dat/m/trackN.{ogg,mp3}` if such files exist (N = 0..12,
+see `audio.c`). The bundled SDL2_mixer is built without MOD/XM/S3M support
+because the release tarball has no vendored libxmp, so tracker files would have
+to be converted to OGG first.
+
+## Stage 2: SDL 1.2 → SDL2 (desktop)
+
+### New files
+- `src/platform.c`, `src/platform.h`: the SDL2 platform layer.
+  - `Platform_Init()` calls `SDL_Init` (SDL 1.2's `SDL_SetVideoMode`
+    initialised video implicitly). On desktop it also changes to the
+    executable's directory, so the relative path `dat/...` works.
+  - `Platform_InitVideo()` creates a window, a renderer and a 640x480 streaming
+    ARGB texture. The game still draws into an 8-bit, 640x480 `SDL_Surface`
+    exactly as before. `SDL_RenderSetLogicalSize(640, 480)` scales and
+    letterboxes it with nearest-neighbour filtering. On desktop the window
+    opens at the largest integer scale that fits and can be resized.
+    `fullscreen` on the command line uses desktop fullscreen.
+  - **Palette emulation.** SDL 1.2 had separate *logical* palettes (used when
+    blitting into a surface) and *physical* palettes (used only for display).
+    Meritous relies on this: its graphics are greyscale indices, and all
+    colours and fades come from changing the physical palette. SDL2 has only
+    one palette per surface, so:
+    - `Platform_SetLogicalPalette()` sets the surface's SDL2 palette.
+    - `Platform_SetPhysicalPalette()` updates a 256-entry ARGB lookup table.
+    - `Platform_Present()` converts the 8-bit frame through that table, uploads
+      it to the texture and presents it.
+  - `Platform_PollEvent()` replaces `SDL_PollEvent` in every game event loop.
+    It drops SDL2 key auto-repeat (SDL 1.2 had repeat off by default, and the
+    game expects one key-down per press) and drops events the old code doesn't
+    know about.
+  - `Platform_OpenData()`, `RW_getc()`, `RW_gets()` and
+    `Platform_DataExists()` read data through `SDL_RWops`, so data can come
+    from APK assets on Android.
+  - `Platform_SavePath()` puts the save file in `SDL_GetPrefPath("asceai",
+    "meritous")`:
+    - Windows: `%APPDATA%\asceai\meritous\SaveFile.sav`
+    - Android: the app's internal storage
+    - Linux: `~/.local/share/asceai/meritous/` (previously
+      `~/.meritous.sav`)
+  - **Autotest (desktop only).** Setting `MERITOUS_AUTOTEST` scripts key
+    presses and frame captures by frame number. The window stays hidden and
+    audio goes to the dummy driver, so a test never shows up on screen or takes
+    keyboard focus. Example:
+    `MERITOUS_AUTOTEST="10:Return;70:Return;200:shot=game;220:Tab;240:shot=map;300:quit"`.
+    It writes `game.bmp`, `map.bmp` and `autotest.log` next to the executable.
+- `CMakeLists.txt`: one build for desktop and Android. It downloads and builds
+  these as static libraries, pinned by SHA-256:
+  - SDL2 2.32.10
+  - SDL2_image 2.8.12 (PNG only, via stb_image)
+  - SDL2_mixer 2.8.2 (WAV, plus header-only OGG/MP3/FLAC decoders)
+  - zlib 1.3.2 (desktop only; Android uses the NDK's zlib)
+
+### Changes to the original sources
+- `SDL_SetVideoMode`, `SDL_WM_SetCaption` and `SDL_WM_SetIcon` are replaced
+  with `Platform_InitVideo()`. The 1-bit icon mask (`d/icon_bitmask.dat`) is no
+  longer used.
+- `SDL_UpdateRect` is replaced with `Platform_Present()` (in `VideoUpdate()`)
+  or `VideoUpdate()` (in `help.c`).
+- `SDL_SetPalette(..., SDL_LOGPAL/SDL_PHYSPAL, ...)` is replaced with the
+  `Platform_Set*Palette` functions.
+- `SDL_SetColorKey(s, SDL_SRCCOLORKEY | SDL_RLEACCEL, k)` becomes
+  `SDL_SetColorKey(s, SDL_TRUE, k)`. RLE acceleration is dropped, so direct
+  pixel writes to colour-keyed surfaces are always visible.
+- The `fopen` reads of `font.dat`, the `.loc` room templates, the help text and
+  the music-exists check now go through `SDL_RWops`. Save games still use
+  zlib's `gzopen` on the real filesystem.
+- gettext is used only when `ENABLE_NLS` is defined. The Linux `Makefile`
+  defines it; the Windows and Android builds are English-only.
+  `setlocale`/`bindtextdomain` moved into `i18n_init()`.
+- `strcasecmp` is replaced with `SDL_strcasecmp`, and `#undef min` was added
+  before the game's own `min()`, which clashes with an MSVC macro.
+- The `Makefile` now builds against SDL2 (`sdl2-config`, `-lSDL2_image`,
+  `-lSDL2_mixer`).
+
+### Building on Windows
+Requires Visual Studio 2022 with C++ tools. Its bundled CMake is enough:
+
+```
+cmake -S . -B build/windows -G "Visual Studio 17 2022" -A x64
+cmake --build build/windows --config Release --target meritous
+build\windows\Release\meritous.exe
+```
+
+### Verified
+Using the autotest mode, the Windows build shows the ASCEAI logo, the title
+screen, level generation, gameplay (walking, charging and releasing the psi
+circuit), the map (Tab), the quit prompt (Esc), the help file (H), and the
+return to the title screen. Colours and fades come through the
+physical-palette emulation correctly.

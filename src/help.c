@@ -50,7 +50,7 @@ int my_cursor;
 int my_link;
 void InitHelp()
 {
-	FILE *fp;
+	SDL_RWops *fp;
 	struct help_section *current_sec = NULL;
 	struct help_line *current_line = NULL;
 	char linebuf[80];
@@ -58,12 +58,12 @@ void InitHelp()
 	hlp->sections = 0;
 	
 #ifdef __ANDROID__
-	fp = fopen(DATADIR "/d/helpfile-android.txt", "r");
+	fp = Platform_OpenData(DATADIR "/d/helpfile-android.txt");
 #else
-	fp = fopen(DATADIR "/d/helpfile.txt", "r");
+	fp = Platform_OpenData(DATADIR "/d/helpfile.txt");
 #endif
-	while (!feof(fp)) {
-		if (fgets(linebuf, 79, fp) == NULL)
+	while (fp) {
+		if (RW_gets(linebuf, 79, fp) == NULL)
 			break;  // read nothing, e.g. empty line at EOF
 
 		while (linebuf[strlen(linebuf)-1] == '\n' ||
@@ -94,7 +94,7 @@ void InitHelp()
 			strcpy(current_line->t, linebuf);
 		}
 	}
-	fclose(fp);
+	if (fp) SDL_RWclose(fp);
 }
 
 void DisplayHelp()
@@ -156,7 +156,7 @@ void DisplayHelp()
 		}
 	}
 	tick++;
-	SDL_UpdateRect(screen, 0, 0, 0, 0);
+	VideoUpdate();
 	
 	if (follow_link) {
 		for (i = 0; i < hlp->sections; i++) {
@@ -179,7 +179,7 @@ int MoveCursor()
 	if (key_delay > 0) key_delay--;
 	
 	my_link = 0;
-	while (SDL_PollEvent(&ev)) {
+	while (Platform_PollEvent(&ev)) {
 		if (ev.type == SDL_KEYDOWN) {
 			if (ev.key.keysym.sym == SDLK_DOWN) {
 				key_down = 1;

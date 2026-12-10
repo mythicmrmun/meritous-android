@@ -30,6 +30,7 @@
 #include "levelblit.h"
 #include "mapgen.h"
 #include "boss.h"
+#include "platform.h"
 
 Mix_Music *bgm_music = NULL;
 int bgm_track = -1;
@@ -100,13 +101,8 @@ int IsBackgroundMusicFile(char *buffer, int track, char *suffix)
 	sprintf(buffer, DATADIR "/m/track%d.%s",
 	    track, suffix);
 
-	/* See if the file exists */
-	FILE *fp;
-	if ((fp = fopen(buffer, "rb")) != NULL) {
-		fclose(fp);
-		return 1;
-	}
-	return 0;
+	/* See if the file exists (via SDL_RWops, so APK assets work) */
+	return Platform_DataExists(buffer);
 }
 
 void PlayBackgroundMusic(int track)

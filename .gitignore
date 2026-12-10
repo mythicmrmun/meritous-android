@@ -5,3 +5,7 @@ meritous
 AndroidData/dat-*.zip
 SaveFile.sav
 *~
+build/
+*.bmp
+autotest.log
+.cxx/

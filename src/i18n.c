@@ -20,6 +20,9 @@
 #include "i18n.h"
 
 #include <stddef.h>
+#ifdef ENABLE_NLS
+#include <locale.h>
+#endif
 
 /**
  * Filter out empty strings: "When an empty string is used for msgid,
@@ -29,6 +32,14 @@ char* i18n_nonempty(const char *__msgid) {
 	if (__msgid == NULL || __msgid[0] == '\0') {
 		return "";
 	} else {
-		return gettext(__msgid);
+		return (char *)_(__msgid);
 	}
+}
+
+void i18n_init(void) {
+#ifdef ENABLE_NLS
+	setlocale(LC_ALL, "");
+	bindtextdomain("meritous", LOCALEDIR);
+	textdomain("meritous");
+#endif
 }

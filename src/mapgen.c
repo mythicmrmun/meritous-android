@@ -314,7 +314,7 @@ void SaveLevel()
 	cpalette[2].r = 255; cpalette[2].g = 0; cpalette[2].b = 255;
 	cpalette[3].r = 0; cpalette[3].g = 255; cpalette[3].b = 128;
 	
-	SDL_SetPalette(map_surf, SDL_LOGPAL | SDL_PHYSPAL, cpalette, 0, 4);
+	Platform_SetLogicalPalette(map_surf, cpalette, 0, 4);
 	
 	for (y = 0; y < map.h; y++) {
 		for (x = 0; x < map.w; x++) {
@@ -394,16 +394,17 @@ int GetVisited(int x, int y)
 
 void Paint(int xp, int yp, int w, int h, char *fname)
 {
-	FILE *fp;
+	SDL_RWops *fp;
 	int x, y;
-	fp = fopen(fname, "rb");
+	fp = Platform_OpenData(fname);
+	if (!fp) return;
 	
 	for (y = 0; y < h; y++) {
 		for (x = 0; x < w; x++) {
-			Put(x+xp, y+yp, fgetc(fp), GetRoom(x+xp, y+yp));
+			Put(x+xp, y+yp, RW_getc(fp), GetRoom(x+xp, y+yp));
 		}
 	}
-	fclose(fp);
+	SDL_RWclose(fp);
 }
 
 void DrawRoom(int place_x, int place_y, int room_w, int room_h, int room_id)

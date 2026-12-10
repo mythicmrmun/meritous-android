@@ -48,7 +48,7 @@ SDL_Color ending_pal[256];
 
 void UpdatePalette()
 {
-	SDL_SetPalette(screen, SDL_PHYSPAL, ending_pal, 0, 256);
+	Platform_SetPhysicalPalette(ending_pal, 0, 256);
 }
 
 void DrawCredits();
@@ -65,7 +65,7 @@ int EndingEvents()
 	
 	MusicUpdate();
 	
-	while (SDL_PollEvent(&event)) {
+	while (Platform_PollEvent(&event)) {
 		if (event.type == SDL_KEYDOWN) {
 			switch (event.key.keysym.sym) {
 				case SDLK_ESCAPE:
@@ -89,9 +89,9 @@ void ShowEnding()
 	
 	if (streamspr == NULL) {
 		streamspr = IMG_Load(DATADIR "/i/stream.png");
-		SDL_SetColorKey(streamspr, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+		SDL_SetColorKey(streamspr, SDL_TRUE, 0);
 		glitter = IMG_Load(DATADIR "/i/glitter.png");
-		SDL_SetColorKey(glitter, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+		SDL_SetColorKey(glitter, SDL_TRUE, 0);
 	}
 	
 	for (i = 0; i < 500; i += 1) {

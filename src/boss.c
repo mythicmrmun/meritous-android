@@ -682,7 +682,7 @@ void DrawBoss()
 			SDL_Rect drawpos;
 			if (boss_spr == NULL) {
 				boss_spr = IMG_Load(DATADIR "/i/boss1.png");
-				SDL_SetColorKey(boss_spr, SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+				SDL_SetColorKey(boss_spr, SDL_TRUE, 255);
 			}
 			
 			if (boss_tail_len == 0) {
@@ -736,7 +736,7 @@ void DrawBoss()
 			SDL_Rect drawpos;
 			if (boss_spr == NULL) {
 				boss_spr = IMG_Load(DATADIR "/i/boss2.png");
-				SDL_SetColorKey(boss_spr, SDL_SRCCOLORKEY | SDL_RLEACCEL, 255);
+				SDL_SetColorKey(boss_spr, SDL_TRUE, 255);
 			}
 			
 			new_dst = 64 + sin((float)t / 80.0) * 24;
@@ -805,7 +805,7 @@ void DrawBoss()
 						
 			if (boss_spr == NULL) {
 				boss_spr = IMG_Load(DATADIR "/i/boss3.png");
-				SDL_SetColorKey(boss_spr, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+				SDL_SetColorKey(boss_spr, SDL_TRUE, 0);
 			}
 			
 			boss_m_heads = boss_lives;
@@ -875,7 +875,7 @@ void DrawBoss()
 			
 			if (boss_spr == NULL) {
 				boss_spr = IMG_Load(DATADIR "/i/boss4.png");
-				SDL_SetColorKey(boss_spr, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+				SDL_SetColorKey(boss_spr, SDL_TRUE, 0);
 			}
 			
 			// Aura

@@ -244,7 +244,7 @@ void VideoUpdate()
 	static int bmp = 0;
 	char bmp_name[256];
 	
-	SDL_UpdateRect(screen, 0, 0, 0, 0);
+	Platform_Present(screen);
 	if (WriteBitmaps) {
 		if ((bmp >= WB_StartRange)&&(bmp < WB_EndRange)) {
 			sprintf(bmp_name, "v/bmp%d.bmp", bmp);
@@ -340,6 +340,7 @@ void ReadPlayerData()
 	}
 }
 
+#undef min  // MSVC <stdlib.h> defines a min() macro
 int min(int x, int y)
 {
 	if (x<y) return x;
@@ -349,7 +350,7 @@ int min(int x, int y)
 void DummyEventPoll()
 {
 	SDL_Event e;
-	SDL_PollEvent(&e);
+	Platform_PollEvent(&e);
 }
 
 int DungeonPlay(char *fname);
@@ -383,7 +384,7 @@ int SkipLogoEvents()
 {
 	static SDL_Event event;
 
-	while (SDL_PollEvent(&event)) {
+	while (Platform_PollEvent(&event)) {
 		if (event.type == SDL_KEYDOWN) {
 			switch (event.key.keysym.sym) {
 			case SDLK_RETURN:
@@ -410,7 +411,6 @@ int main(int argc, char **argv)
 	int executable_running = 1;
 	SDL_Surface *title, *title_pr, *asceai;
 	SDL_Surface *wm_icon;
-	Uint8 wm_mask[128];
 	int i;
 	int x, y;
 	int *pulse;
@@ -426,15 +426,12 @@ int main(int argc, char **argv)
 	int ticker_tick = 0;
 	unsigned int stime = 0;
 
-	setlocale(LC_ALL, "");
-	bindtextdomain("meritous", LOCALEDIR);
-	textdomain("meritous");
-	
-	FILE *wm_mask_file;
+	i18n_init();
+	Platform_Init();
 
 	if (argc > 1) {
 		for (i = 1; i < argc; i++) {
-			if (!strcasecmp(argv[i], "fullscreen")) {
+			if (!SDL_strcasecmp(argv[i], "fullscreen")) {
 				fullscreen = 1;
 			}
 /*			if (!strcasecmp(argv[i], "record")) {
@@ -460,15 +457,9 @@ int main(int argc, char **argv)
 		}
 	}
 
-#if defined __ANDROID__ || defined _WIN32 || defined __WIN32__ || defined __CYGWIN__
-	// save in current directory
-#else
-	char* envhome = getenv("HOME");
-	if (envhome) {
-		snprintf(save_filename, sizeof(save_filename), "%s/%s",
-		         envhome, ".meritous.sav");
-	}
-#endif
+	// Android port: save in SDL's per-user preferences directory
+	// (AppData/Roaming/asceai/meritous on Windows, internal storage on Android).
+	Platform_SavePath(save_filename, sizeof(save_filename), "SaveFile.sav");
 
 	if ((RECORDING) && (PLAYBACK)) {
 		exit(1);
@@ -504,16 +495,9 @@ int main(int argc, char **argv)
 		exit(1);
 	}
 	
-	screen = SDL_SetVideoMode(SCREEN_W, SCREEN_H, 8, SDL_SWSURFACE | (SDL_FULLSCREEN * fullscreen));
-	
-	SDL_WM_SetCaption("~ m e r i t o u s ~", "MT");
-	wm_mask_file = fopen(DATADIR "/d/icon_bitmask.dat", "rb");
-	if (wm_mask_file) {
-		if (fread(wm_mask, 1, 128, wm_mask_file) == 128) {
-			SDL_WM_SetIcon(wm_icon, wm_mask);
-		}
-		fclose(wm_mask_file);
-	}
+	// SDL2: the 1-bit icon mask (d/icon_bitmask.dat) is not needed; the
+	// window icon is set from icon.png directly.
+	screen = Platform_InitVideo(SCREEN_W, SCREEN_H, fullscreen, "~ m e r i t o u s ~", wm_icon);
 	InitAudio();
 	
 	text_init();
@@ -665,6 +649,7 @@ int main(int argc, char **argv)
 //	else DungeonPlay("");
 
 	free(pulse);
+	Platform_Shutdown();
 	SDL_Quit();
 	return 0;
 }
@@ -675,7 +660,7 @@ void DrawMeter(int x, int y, int n)
 	SDL_Rect drawfrom, drawto;
 	if (meter == NULL) {
 		meter = IMG_Load(DATADIR "/i/meter.png");
-		SDL_SetColorKey(meter, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+		SDL_SetColorKey(meter, SDL_TRUE, 0);
 	}
 	
 	drawfrom.x = 0;
@@ -984,7 +969,7 @@ int DungeonPlay(char *fname)
 					SDL_Rect draw_to;
 					if (agate_knife == NULL) {
 						agate_knife = IMG_Load(DATADIR "/i/agate.png");
-						SDL_SetColorKey(agate_knife, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+						SDL_SetColorKey(agate_knife, SDL_TRUE, 0);
 					}
 					xpos = (int)((sin(agate_t * 1.33)*0.5+0.5) * (float)room_w) + room_x;
 					ypos = (int)((cos(agate_t * 0.7)*0.5+0.5) * (float)room_h) + room_y;
@@ -1376,7 +1361,7 @@ void HandleEvents()
 	}
 	
 	enter_pressed = 0;
-		while (SDL_PollEvent(&event)) {
+		while (Platform_PollEvent(&event)) {
 			if (event.type == SDL_KEYDOWN) {
 				switch (event.key.keysym.sym) {
 					case SDLK_w:
@@ -1598,7 +1583,7 @@ void DrawPlayer(int x, int y, int pl_dir, int pl_frm)
 	
 	if (playersprite == NULL) {
 		playersprite = IMG_Load(DATADIR "/i/player.png");
-		SDL_SetColorKey(playersprite, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+		SDL_SetColorKey(playersprite, SDL_TRUE, 0);
 	}
 	
 	playerrec.x = pl_frm * 16;
@@ -1631,8 +1616,8 @@ void SetGreyscalePalette()
 		pal[i].b = sin(ip * M_PI / 2.0) * 255;
 	}
 	
-	SDL_SetPalette(screen, SDL_LOGPAL, grey, 0, 256);
-	SDL_SetPalette(screen, SDL_PHYSPAL, pal, 0, 256);
+	Platform_SetLogicalPalette(screen, grey, 0, 256);
+	Platform_SetPhysicalPalette(pal, 0, 256);
 }
 
 void SetTonedPalette(float dct)
@@ -1720,7 +1705,7 @@ void SetTonedPalette(float dct)
 		}
 	}
 	
-	SDL_SetPalette(screen, SDL_PHYSPAL, pal, 0, 256);
+	Platform_SetPhysicalPalette(pal, 0, 256);
 }
 
 void SetTitlePalette(int curve_start, int curve_end)
@@ -1739,7 +1724,7 @@ void SetTitlePalette(int curve_start, int curve_end)
 		pal[i].b = ec;
 	}
 	
-	SDL_SetPalette(screen, SDL_PHYSPAL, pal, 0, 256);
+	Platform_SetPhysicalPalette(pal, 0, 256);
 }
 
 void SetTitlePalette2(int t)
@@ -1762,7 +1747,7 @@ void SetTitlePalette2(int t)
 		pal[i].b = sin(ip * M_PI / 2.0) * 255 * b_coeff + 255*bright;
 	}
 	
-	SDL_SetPalette(screen, SDL_PHYSPAL, pal, 0, 256);
+	Platform_SetPhysicalPalette(pal, 0, 256);
 }
 
 int IsSolid(unsigned char tile)
@@ -1857,19 +1842,19 @@ int TouchTile(int ix, int iy)
 
 void text_init()
 {
-	FILE *font_data_file;
+	SDL_RWops *font_data_file;
 	int chr, x, y;
-	font_data_file = fopen(DATADIR "/d/font.dat", "rb");
+	font_data_file = Platform_OpenData(DATADIR "/d/font.dat");
 	
 	for (chr = 0; chr < 128; chr++) {
 		for (y = 0; y < 8; y++) {
 			for (x = 0; x < 8; x++) {
-				font_data[chr][x][y] = fgetc(font_data_file);
+				font_data[chr][x][y] = RW_getc(font_data_file);
 			}
 		}
 	}
 
-	fclose(font_data_file);
+	if (font_data_file) SDL_RWclose(font_data_file);
 }
 
 void draw_char(int cur_x, int cur_y, int c, Uint8 tcol)
@@ -2681,7 +2666,7 @@ void DrawArtifacts()
 	
 	if (artifact_spr == NULL) {
 		artifact_spr = IMG_Load(DATADIR "/i/artifacts.png");
-		SDL_SetColorKey(artifact_spr, SDL_SRCCOLORKEY | SDL_RLEACCEL, 0);
+		SDL_SetColorKey(artifact_spr, SDL_TRUE, 0);
 	}
 	
 	for (i = 0; i < 12; i++) {

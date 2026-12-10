@@ -22,9 +22,16 @@
 #ifndef I18N_H
 #define I18N_H
 
+// Android port: gettext is only used when ENABLE_NLS is defined (as on
+// Linux distributions). Windows and Android builds are English-only.
+#ifdef ENABLE_NLS
 #include <libintl.h>
 #define _(String)  gettext(String)
+#else
+#define _(String)  (String)
+#endif
 #define N_(String) String
 extern char* i18n_nonempty(const char *__msgid);
+extern void i18n_init(void);
 
 #endif
