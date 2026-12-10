@@ -144,6 +144,11 @@ physical-palette emulation correctly.
   the game as Escape (it closes the map, or opens the quit prompt).
 - `SDL_HINT_ORIENTATIONS` is `LandscapeLeft LandscapeRight`.
 - Saves go to `SDL_GetPrefPath`, which is the app's internal files directory.
+- **16 KB pages:** Android 15 and later (and the test phone, on Android 17)
+  require native libraries aligned for 16 KB pages. NDK 27 doesn't align them
+  by default, so `-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON` is passed to CMake.
+  `libmain.so` LOAD segments are now 0x4000-aligned, and `zipalign -c -P 16`
+  passes.
 
 ### Tooling
 - `tools/setup-android-sdk.ps1` installs the SDK command-line tools (checking
@@ -153,3 +158,11 @@ physical-palette emulation correctly.
 - `tools/build-android.ps1` creates the Gradle wrapper if it's missing, then
   runs `assembleDebug` and logs to `android/build-log.txt`. The APK ends up at
   `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+### Smoke test on device (Android 17, 1080x2392)
+- Installs and launches; SDL creates a 2392x1080 landscape window.
+- The 640x480 image is scaled 2.25x to 1440x1080, with black bars at the
+  sides.
+- The title screen renders. Enter (sent over adb) starts a game, and the level
+  generates and draws correctly. Back opens the quit prompt. No crashes in
+  logcat.

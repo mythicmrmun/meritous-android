@@ -18,7 +18,9 @@ android {
         }
         externalNativeBuild {
             cmake {
-                arguments '-DANDROID_STL=c++_static'
+                // 16 KB page-size compatible ELF (required on Android 15+ devices
+                // with 16 KB pages; NDK 27 does not do this by default).
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
             }
         }
     }
