@@ -39,6 +39,7 @@
 #include "ending.h"
 #include "levelblit.h"
 #include "i18n.h"
+#include "input.h"
 
 #define PLAYERW 16
 #define PLAYERH 24
@@ -557,6 +558,7 @@ int main(int argc, char **argv)
 		title = IMG_Load(DATADIR "/i/title.png");
 		title_pr = IMG_Load(DATADIR "/i/title.png");
 		
+		Input_ClearTap();
 		while (on_title) {
 			Uint8 *src_p, *col_p;
 			SetTitlePalette2(ticker_tick);
@@ -587,6 +589,19 @@ int main(int argc, char **argv)
 			
 			if (ticker_tick++ > 30) {
 				HandleEvents();
+				{
+					// Touch: tapping a menu line picks it; taps elsewhere
+					// on the title screen are ignored.
+					int tx, ty;
+					if (Input_ConsumeTap(&tx, &ty)) {
+						int row = (ty - 309) / 10;
+						if (ty >= 305 && row < maxoptions && tx >= 200 && tx < 460) {
+							option = row;
+						} else {
+							enter_pressed = 0;
+						}
+					}
+				}
 		
 				if (key_held[K_UP]) {
 					if (last_key != 1)
@@ -1062,8 +1077,8 @@ int DungeonPlay(char *fname)
 			
 		} else {
 #ifdef __ANDROID__
-			draw_text(80, 11-6, _("Use the movement keys to locate a checkpoint. Press button 1 to"), 240);
-			draw_text(52, 11+6, _("teleport to this checkpoint. Press Back or 3 once you are done."), 240);
+			draw_text(80, 11-6, _("Use the joystick to locate a checkpoint. Press USE to teleport"), 240);
+			draw_text(52, 11+6, _("to this checkpoint. Press MAP or MENU once you are done."), 240);
 #else
 			draw_text(80, 11-6, _("Use the movement keys to locate a checkpoint. Press ENTER to"), 240);
 			draw_text(52, 11+6, _("teleport to this checkpoint. Press ESCAPE or TAB once you are done."), 240);
@@ -1163,7 +1178,7 @@ int DungeonPlay(char *fname)
 			DrawRect(160, 208, 320, 64, 64);
 			draw_text((640 - 30 * 8) / 2, (480 - 8) / 2 - 4, _("Are you sure you want to quit?"), 255);
 #ifdef __ANDROID__
-			draw_text((640 - 26 * 8) / 2, (480 - 8) / 2 + 4, _("Press button 2 to confirm."), 255);
+			draw_text((640 - 26 * 8) / 2, (480 - 8) / 2 + 4, _("Tap the screen to confirm."), 255);
 #else
 			draw_text((640 - 23 * 8) / 2, (480 - 8) / 2 + 4, _("Press enter to confirm."), 255);
 #endif
@@ -2494,7 +2509,7 @@ void SpecialTile(int x, int y)
 				sprintf(message, _("This is a checkpoint. You will return here when you die."));
 			} else {
 #ifdef __ANDROID__
-				sprintf(message, _("Press button 2 to teleport between checkpoints.") );
+				sprintf(message, _("Press USE to teleport between checkpoints.") );
 #else
 				sprintf(message, _("Press ENTER to teleport between checkpoints.") );
 #endif
@@ -2502,7 +2517,7 @@ void SpecialTile(int x, int y)
 			break;
 		case 26:
 #ifdef __ANDROID__
-			sprintf(message, _("Press button 2 to open the storage chest") );
+			sprintf(message, _("Press USE to open the storage chest") );
 #else
 			sprintf(message, _("Press ENTER to open the storage chest") );
 #endif
@@ -2512,7 +2527,7 @@ void SpecialTile(int x, int y)
 				sprintf(message, _("Your shield is already at full efficiency") );
 			} else {
 #ifdef __ANDROID__
-				sprintf(message, _("Press button 2 to upgrade shields (%d crystals)"), UpgradePrice(0));
+				sprintf(message, _("Press USE to upgrade shields (%d crystals)"), UpgradePrice(0));
 #else
 				sprintf(message, _("Press ENTER to upgrade shields (%d crystals)"), UpgradePrice(0));
 #endif
@@ -2523,7 +2538,7 @@ void SpecialTile(int x, int y)
 				sprintf(message, _("Your circuit charge rate is already at its highest") );
 			} else {
 #ifdef __ANDROID__
-				sprintf(message, _("Press button 2 to upgrade circuit charge (%d crystals)"), UpgradePrice(1));
+				sprintf(message, _("Press USE to upgrade circuit charge (%d crystals)"), UpgradePrice(1));
 #else
 				sprintf(message, _("Press ENTER to upgrade circuit charge (%d crystals)"), UpgradePrice(1));
 #endif
@@ -2534,7 +2549,7 @@ void SpecialTile(int x, int y)
 				sprintf(message, _("Your circuit refill rate is already at its highest") );
 			} else {
 #ifdef __ANDROID__
-				sprintf(message, _("Press button 2 to upgrade circuit refill (%d crystals)"), UpgradePrice(2));
+				sprintf(message, _("Press USE to upgrade circuit refill (%d crystals)"), UpgradePrice(2));
 #else
 				sprintf(message, _("Press ENTER to upgrade circuit refill (%d crystals)"), UpgradePrice(2));
 #endif
@@ -2542,7 +2557,7 @@ void SpecialTile(int x, int y)
 			break;
 		case 31:
 #ifdef __ANDROID__
-			sprintf(message, _("Press button 2 to record your progress") );
+			sprintf(message, _("Press USE to record your progress") );
 #else
 			sprintf(message, _("Press ENTER to record your progress") );
 #endif
@@ -2552,7 +2567,7 @@ void SpecialTile(int x, int y)
 				sprintf(message, _("This is a crystal device. It isn't working at the moment.") );
 			} else {
 #ifdef __ANDROID__
-				sprintf(message, _("Press button 2 to activate the crystal device") );
+				sprintf(message, _("Press USE to activate the crystal device") );
 #else
 				sprintf(message, _("Press ENTER to activate the crystal device") );
 #endif
@@ -2574,7 +2589,7 @@ void SpecialTile(int x, int y)
 			if (first_game) {
 				if (otext < 60) {
 #ifdef __ANDROID__
-					sprintf(message, _("Press 4 to read the help file") );
+					sprintf(message, _("Press ? to read the help file") );
 #else
 					sprintf(message, _("Press H to read the help file"));
 #endif

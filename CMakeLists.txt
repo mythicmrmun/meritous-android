@@ -112,7 +112,7 @@ endif()
 set(MERITOUS_SOURCES
     src/levelblit.c src/mapgen.c src/demon.c src/gamemap.c src/tiles.c
     src/save.c src/help.c src/audio.c src/boss.c src/ending.c src/i18n.c
-    src/platform.c)
+    src/platform.c src/input.c)
 
 if(ANDROID)
     # SDLActivity loads libmain.so, which calls SDL_main().

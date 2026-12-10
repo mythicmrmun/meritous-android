@@ -52,6 +52,13 @@ int Platform_DataExists(const char *path);
 int RW_getc(SDL_RWops *rw);
 char *RW_gets(char *buf, int size, SDL_RWops *rw);
 
+// Desktop autotest only: append a line to autotest.log (no-op otherwise).
+#ifndef __ANDROID__
+void Platform_DebugLog(const char *fmt, ...);
+#else
+#define Platform_DebugLog(...) ((void)0)
+#endif
+
 // Full path of a writable file in the per-user save directory.
 void Platform_SavePath(char *out, size_t outsize, const char *filename);
 

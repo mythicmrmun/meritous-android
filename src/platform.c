@@ -22,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdarg.h>
 #include <SDL.h>
 
 #ifdef _WIN32
@@ -32,6 +33,7 @@
 #endif
 
 #include "platform.h"
+#include "input.h"
 
 static SDL_Window *window = NULL;
 static SDL_Renderer *renderer = NULL;
@@ -49,6 +51,10 @@ static int frame_w, frame_h;
 //   +Key    press and hold        -Key   release
 //   shot=N  save the presented frame as N.bmp (in the working directory)
 //   quit    exit the game
+//   fd=id,x,y / fm=id,x,y / fu=id,x,y   finger down / move / up at
+//           normalized window coordinates (0..1), to test touch controls
+// MERITOUS_WINDOW=WxH sets the (hidden) window size, e.g. 2392x1080 to
+// match a phone in landscape.
 // Everything done is logged to autotest.log.
 static char *autotest = NULL;
 static FILE *autotest_log = NULL;
@@ -65,13 +71,54 @@ static void PushKey(SDL_Keycode k, int down)
 	SDL_PushEvent(&ev);
 }
 
+void Platform_DebugLog(const char *fmt, ...)
+{
+	va_list ap;
+	if (!autotest_log) return;
+	va_start(ap, fmt);
+	vfprintf(autotest_log, fmt, ap);
+	va_end(ap);
+	fputc('\n', autotest_log);
+	fflush(autotest_log);
+}
+
+static void PushFinger(Uint32 type, const char *args)
+{
+	SDL_Event ev;
+	int id = 1;
+	float x = 0, y = 0;
+	SDL_zero(ev);
+	char *end;
+	id = (int)SDL_strtol(args, &end, 10);
+	if (*end == ',') x = (float)SDL_strtod(end + 1, &end);
+	if (*end == ',') y = (float)SDL_strtod(end + 1, &end);
+	ev.type = type;
+	ev.tfinger.timestamp = SDL_GetTicks();
+	ev.tfinger.touchId = 1;
+	ev.tfinger.fingerId = id;
+	ev.tfinger.x = x;
+	ev.tfinger.y = y;
+	ev.tfinger.pressure = 1.0f;
+	if (autotest_log) {
+		int ow = 0, oh = 0, ww = 0, wh = 0;
+		SDL_GetRendererOutputSize(renderer, &ow, &oh);
+		SDL_GetWindowSize(window, &ww, &wh);
+		fprintf(autotest_log, "  finger %d (%.3f, %.3f) output %dx%d window %dx%d\n", id, x, y, ow, oh, ww, wh);
+	}
+	SDL_PushEvent(&ev);
+}
+
 static void SaveFrame(const char *name)
 {
+	// Captures the whole rendered output (game picture + touch overlay).
 	char fn[256];
-	SDL_Surface *s = SDL_CreateRGBSurfaceWithFormatFrom(frame_argb, frame_w, frame_h, 32,
-	                     frame_w * 4, SDL_PIXELFORMAT_ARGB8888);
+	int ow, oh;
+	SDL_Surface *s;
+	SDL_GetRendererOutputSize(renderer, &ow, &oh);
+	s = SDL_CreateRGBSurfaceWithFormat(0, ow, oh, 32, SDL_PIXELFORMAT_ARGB8888);
 	SDL_snprintf(fn, sizeof(fn), "%s.bmp", name);
 	if (s) {
+		SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_ARGB8888, s->pixels, s->pitch);
 		SDL_SaveBMP(s, fn);
 		SDL_FreeSurface(s);
 	}
@@ -98,6 +145,12 @@ static void AutotestFrame(int frame)
 		} else if (!SDL_strcmp(p, "quit")) {
 			if (autotest_log) fclose(autotest_log);
 			exit(0);
+		} else if (!SDL_strncmp(p, "fd=", 3)) {
+			PushFinger(SDL_FINGERDOWN, p + 3);
+		} else if (!SDL_strncmp(p, "fm=", 3)) {
+			PushFinger(SDL_FINGERMOTION, p + 3);
+		} else if (!SDL_strncmp(p, "fu=", 3)) {
+			PushFinger(SDL_FINGERUP, p + 3);
 		} else if (p[0] == '+' || p[0] == '-') {
 			PushKey(SDL_GetKeyFromName(p + 1), p[0] == '+');
 		} else {
@@ -152,6 +205,10 @@ SDL_Surface *Platform_InitVideo(int w, int h, int fullscreen, const char *title,
 		flags |= SDL_WINDOW_HIDDEN;
 		flags &= ~SDL_WINDOW_FULLSCREEN_DESKTOP;
 	}
+	if (getenv("MERITOUS_WINDOW")) {
+		SDL_sscanf(getenv("MERITOUS_WINDOW"), "%dx%d", &win_w, &win_h);
+		flags &= ~SDL_WINDOW_FULLSCREEN_DESKTOP;
+	}
 #endif
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
 	window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
@@ -168,8 +225,7 @@ SDL_Surface *Platform_InitVideo(int w, int h, int fullscreen, const char *title,
 		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_CreateRenderer: %s", SDL_GetError());
 		exit(1);
 	}
-	// Letterbox the 640x480 image into whatever the window/screen size is.
-	SDL_RenderSetLogicalSize(renderer, w, h);
+	Input_Init(renderer);
 
 	texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
 	                            SDL_TEXTUREACCESS_STREAMING, w, h);
@@ -202,6 +258,7 @@ SDL_Surface *Platform_InitVideo(int w, int h, int fullscreen, const char *title,
 
 void Platform_Shutdown(void)
 {
+	Input_Shutdown();
 	if (texture) SDL_DestroyTexture(texture);
 	if (renderer) SDL_DestroyRenderer(renderer);
 	if (window) SDL_DestroyWindow(window);
@@ -229,15 +286,33 @@ void Platform_Present(SDL_Surface *screen)
 	SDL_UpdateTexture(texture, NULL, frame_argb, frame_w * sizeof(Uint32));
 	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 	SDL_RenderClear(renderer);
-	SDL_RenderCopy(renderer, texture, NULL, NULL);
-	SDL_RenderPresent(renderer);
+
+	// Letterbox by hand rather than with SDL_RenderSetLogicalSize: with a
+	// logical size set, SDL rewrites touch coordinates relative to the
+	// picture and clamps touches in the side bars, where the controls are.
+	// On-screen controls are then drawn in real output pixels.
+	{
+		int ow, oh;
+		float scale;
+		SDL_Rect game;
+		SDL_GetRendererOutputSize(renderer, &ow, &oh);
+		scale = SDL_min((float)ow / frame_w, (float)oh / frame_h);
+		game.w = (int)(frame_w * scale);
+		game.h = (int)(frame_h * scale);
+		game.x = (ow - game.w) / 2;
+		game.y = (oh - game.h) / 2;
+		SDL_RenderCopy(renderer, texture, NULL, &game);
+		Input_Draw(renderer, ow, oh, &game);
+	}
 
 #ifndef __ANDROID__
 	{
+		// Before presenting, so "shot=" can read back this frame.
 		static int frame = 0;
 		AutotestFrame(++frame);
 	}
 #endif
+	SDL_RenderPresent(renderer);
 }
 
 void Platform_SetLogicalPalette(SDL_Surface *s, const SDL_Color *colors, int first, int n)
@@ -317,6 +392,8 @@ void Platform_SavePath(char *out, size_t outsize, const char *filename)
 int Platform_PollEvent(SDL_Event *ev)
 {
 	while (SDL_PollEvent(ev)) {
+		// Touch, gamepad and lifecycle events become key events here.
+		if (Input_HandleEvent(ev)) continue;
 		switch (ev->type) {
 		case SDL_QUIT:
 			return 1;

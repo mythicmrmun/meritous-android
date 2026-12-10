@@ -6,9 +6,9 @@
 
 !---------------------------------------------------------------------
 
-To navigate this help file, use the up and down arrow keys. Press
-ENTER to activate links. Press ESC to return to the game. You can 
-access this help file at any time by pressing 'H'.
+To navigate this help file, push the joystick up and down. Press
+USE to follow a link. Press MENU or Back to return to the game. You
+can open this help file at any time with the '?' button.
                           
 !Table of Contents
                           
@@ -127,21 +127,25 @@ out what the problem was and restore the Dome to its original state.
 
 !---------------------------------------------------------------------
 
-Pad        - Move around. To walk through doors, simply walk up to
-             them and push against them.
+Joystick   - Move around (touch anywhere on the left side). To walk
+             through doors, walk up to them and push against them.
 
-Button 1   - Charge your PSI circuit.
+PSI        - Hold to charge your PSI circuit, let go to release it.
 
-Back       - Exit the game.
+USE        - Activate a trigger tile that you are standing on.
+             USE (or tapping the screen) is also used to read
+             in-game dialogue and to confirm.
 
-Menu       - View the help file.
+MAP        - View the map (move the joystick to scroll around it).
 
-Button 3   - View the map (you can then use the arrow keys to scroll
-             around the map.
+?          - View this help file.
 
-Button 2   - Activate a trigger tile that you are standing on.
-             Enter is also used for various other things, such as
-             for reading in-game dialogue.
+II         - Pause the game.
+
+MENU/Back  - Close the map, or ask to quit the game.
+
+Gamepad    - D-pad or left stick to move, A: PSI, B: USE,
+             X: MAP, Y: help, Start: pause, Back/Select: MENU.
              
 ?default?Return to top
 :dungeon
@@ -160,7 +164,7 @@ some points of interest to look out for.
 !----------------------------------
 
 Trigger tiles are special tiles that cover the floor of the dungeon,
-and can be activated by standing on top of them and pressing Enter.
+and can be activated by standing on top of them and pressing USE.
 
 !Checkpoint tiles
 
@@ -170,7 +174,7 @@ natural vitality, will restore your being if you perish within the
 Dome.
 
 The process can also be used to warp yourself between tiles with no
-cost, by pressing Enter while on one of them.
+cost, by pressing USE while on one of them.
 
 !PSI Enhancement tiles
 
@@ -195,7 +199,7 @@ at the moment until more shadow creatures are destroyed.
 
 These tiles use their own supply of PSI to record your current
 state, allowing you to come back to the Dome if you decide to leave
-for a while. They do this upon activation with the Enter key.
+for a while. They do this upon activation with the USE button.
 
 ?circuit?Your PSI Circuit and You
 
@@ -246,7 +250,7 @@ defence.
 
 !Offence
 
-By holding down the spacebar, you can charge your offensive PSI
+By holding down PSI, you can charge your offensive PSI
 circuit and unleash it on surrounding foes. Creatures made up of PSI
 that are hit by this force will crystallise and break down into PSI
 crystals that can be collected.
@@ -275,7 +279,7 @@ your offensive PSI circuit charges and recovers respectively. In
 addition, upgrading these values also increases the maximum charge
 possible for your circuit, necessary for destroying the most powerful
 enemies. These can be upgraded by standing on the necessary enhance
-tiles and pressing Enter when you have sufficient PSI crystals.
+tiles and pressing USE when you have sufficient PSI crystals.
 
 !Defence
 
@@ -306,7 +310,7 @@ tile.
 Your PSI also enhances your ability to recall facts and visualise them
 accurately. As a result of this, you will remember the layout of the
 portions of the Dome you have explored so far, and can visualise this
-information by pressing Tab. This will show a map that you can scroll
+information by pressing MAP. This will show a map that you can scroll
 around, and can be very useful for finding your way around the Dome.
 
 !PSI vitality

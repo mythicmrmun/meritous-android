@@ -166,3 +166,53 @@ physical-palette emulation correctly.
 - The title screen renders. Enter (sent over adb) starts a game, and the level
   generates and draws correctly. Back opens the quit prompt. No crashes in
   logcat.
+
+## Stage 4: touch controls and gamepad
+
+New file `src/input.c` / `input.h`. It turns touch and gamepad input into the
+key events the game already understands, so the game logic is unchanged.
+
+| Control | Where | Sends |
+|---|---|---|
+| Joystick (floating, 8-way) | left side: the left letterbox bar plus the left third of the picture | arrow keys, held |
+| PSI (large) | bottom of the right bar | Space, held while touched (charge, release to fire) |
+| USE | above PSI | Return, held while touched |
+| MAP, ?, II | top of the right bar | Tab, H, P |
+| MENU | top of the left bar | Escape (quit prompt; closes map/help) |
+| Tap on the picture | anywhere not on a control | Return (advance text, confirm) |
+
+* Controls are drawn semi-transparently in output pixels, in the letterbox
+  bars when they are wide enough, otherwise at the screen edges over the
+  picture. The touch overlay hides when a physical keyboard or a gamepad is
+  used, and shows again on the next touch.
+* The title menu can be tapped: a tap on a menu line selects that line and
+  starts it; a tap anywhere else on the title screen is ignored.
+* Gamepad (SDL_GameController): D-pad or left stick = move, A = PSI,
+  B = USE, X = map, Y = help, Start = pause, Back/Select = menu.
+* When the app goes to the background, all held keys are released and the
+  game is paused.
+* Letterboxing is now done by hand (`SDL_RenderCopy` into a computed
+  rectangle) instead of `SDL_RenderSetLogicalSize`. With a logical size set,
+  SDL rewrites touch coordinates relative to the picture and clamps touches
+  in the side bars to the picture edge, where the controls are.
+* Android prompts in `levelblit.c` now name the on-screen buttons ("Press USE
+  to …", "Tap the screen to confirm."), and the controls section of
+  `dat/d/helpfile-android.txt` has been rewritten for them.
+
+### Testing touch on the desktop
+
+The autotest (`MERITOUS_AUTOTEST`) also accepts `fd=id,x,y`, `fm=id,x,y` and
+`fu=id,x,y` (finger down, move and up at normalised window coordinates).
+`shot=` now captures the full output, overlay included. `MERITOUS_WINDOW=WxH`
+sets the window size, for example `2392x1080` for the phone's aspect ratio.
+
+### Verified
+
+* Desktop at 2392x1080 (hidden, scripted fingers): tapping a title line
+  starts the game; the joystick moves the player; PSI charges while held and
+  fires on release; MENU opens the quit prompt; a tap confirms it.
+* Phone (adb `input tap` / `swipe`): overlay drawn in the bars; tapping New
+  Game starts it; PSI charge/fire works; MENU shows "Tap the screen to
+  confirm."; no errors in logcat.
+* Not tested yet: a physical gamepad, multitouch on a real hand (moving while
+  holding PSI).

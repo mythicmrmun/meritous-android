@@ -55,7 +55,8 @@ OBJS = 	src/levelblit.o \
 	src/boss.o \
 	src/ending.o \
 	src/i18n.o \
-	src/platform.o
+	src/platform.o \
+	src/input.o
 DEPS = $(OBJS:.o=.d)
 -include $(DEPS)
 
