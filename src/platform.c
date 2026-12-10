@@ -324,8 +324,13 @@ int Platform_PollEvent(SDL_Event *ev)
 			// SDL 1.2 had key repeat off unless enabled; the game expects
 			// one KEYDOWN per physical press.
 			if (ev->key.repeat) break;
-			return 1;
+			// fall through
 		case SDL_KEYUP:
+			// Android Back button behaves like Escape (map / quit prompt).
+			if (ev->key.keysym.sym == SDLK_AC_BACK) {
+				ev->key.keysym.sym = SDLK_ESCAPE;
+				ev->key.keysym.scancode = SDL_SCANCODE_ESCAPE;
+			}
 			return 1;
 		default:
 			break;
@@ -345,6 +350,12 @@ void Platform_Init(void)
 		SDL_SetHint(SDL_HINT_AUDIODRIVER, "dummy");
 		autotest_log = fopen("autotest.log", "w");
 	}
+#endif
+#ifdef __ANDROID__
+	// Deliver Back as a key (SDLK_AC_BACK) instead of closing the activity,
+	// and allow both landscape orientations.
+	SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+	SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 #endif
 	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER | SDL_INIT_GAMECONTROLLER) != 0) {
 		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_Init: %s", SDL_GetError());

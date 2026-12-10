@@ -113,3 +113,43 @@ screen, level generation, gameplay (walking, charging and releasing the psi
 circuit), the map (Tab), the quit prompt (Esc), the help file (H), and the
 return to the title screen. Colours and fades come through the
 physical-palette emulation correctly.
+
+## Stage 3: Android build
+
+### Layout
+- `android/`: the Gradle project, based on SDL2 2.32.10's `android-project`
+  template.
+  - AGP 8.7.3, Gradle 8.9 wrapper, compileSdk 35, targetSdk 34, minSdk 29.
+  - NDK 27.0.12077973, CMake 3.31.0, `arm64-v8a` only.
+  - `org.libsdl.app.*`: SDL's Java glue, copied unchanged from SDL2 2.32.10
+    (zlib licence). It must stay in step with the SDL2 version in
+    `CMakeLists.txt`.
+  - `org.meritousport.meritous.MeritousActivity` extends `SDLActivity` and
+    loads only `libmain.so`, because SDL2, SDL2_image and SDL2_mixer are linked
+    into it statically.
+  - Application ID: `org.meritousport.meritous`. It deliberately isn't the old
+    `net.asceai.meritous` ID, so it won't collide with the dead 2013 port.
+  - The manifest uses `sensorLandscape` orientation, a fullscreen theme and
+    `shortEdges` display-cutout mode.
+- The root `CMakeLists.txt` builds `libmain.so` when `ANDROID` is set. It links
+  with the C++ driver because SDL's Android hidapi code is C++.
+- `dat/`, `COPYING`, `README` and `PORTING.md` are copied into the APK's assets
+  by the `copyGameAssets` Gradle task, so the licence and credits ship with the
+  app. The game reads them as `dat/...` through `SDL_RWFromFile`. That checks
+  the app's internal storage first and then the APK assets, so files dropped
+  into internal storage (for example `dat/m/track0.ogg`) take priority.
+
+### Android-specific code
+- `SDL_HINT_ANDROID_TRAP_BACK_BUTTON` is set, and the Back key is delivered to
+  the game as Escape (it closes the map, or opens the quit prompt).
+- `SDL_HINT_ORIENTATIONS` is `LandscapeLeft LandscapeRight`.
+- Saves go to `SDL_GetPrefPath`, which is the app's internal files directory.
+
+### Tooling
+- `tools/setup-android-sdk.ps1` installs the SDK command-line tools (checking
+  their SHA-1), NDK 27.0.12077973 and CMake 3.31.0. Command-line tools 24
+  replaced `sdkmanager` with the `android` CLI, and the script uses
+  `android --no-metrics sdk install ndk/27.0.12077973 cmake/3.31.0`.
+- `tools/build-android.ps1` creates the Gradle wrapper if it's missing, then
+  runs `assembleDebug` and logs to `android/build-log.txt`. The APK ends up at
+  `android/app/build/outputs/apk/debug/app-debug.apk`.

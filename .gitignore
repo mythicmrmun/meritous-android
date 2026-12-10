@@ -1,7 +1,7 @@
 src/*.o
 src/*.d
 po/*.mo
-meritous
+/meritous
 AndroidData/dat-*.zip
 SaveFile.sav
 *~
@@ -9,3 +9,9 @@ build/
 *.bmp
 autotest.log
 .cxx/
+android/.gradle/
+android/app/build/
+android/app/.cxx/
+android/local.properties
+android/build/
+android/build-log.txt

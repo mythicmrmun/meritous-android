@@ -3,3 +3,5 @@
 *.wav binary
 *.dat binary
 *.loc binary
+*.bat text eol=crlf
+*.jar binary

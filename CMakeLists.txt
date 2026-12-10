@@ -23,7 +23,7 @@
 # statically into the game.
 
 cmake_minimum_required(VERSION 3.16)
-project(meritous C)
+project(meritous C CXX)
 
 include(FetchContent)
 set(FETCHCONTENT_QUIET OFF)
@@ -118,6 +118,9 @@ if(ANDROID)
     # SDLActivity loads libmain.so, which calls SDL_main().
     add_library(main SHARED ${MERITOUS_SOURCES})
     set(MERITOUS_TARGET main)
+    # SDL2's Android hidapi code is C++, so link with the C++ driver
+    # (pulls in the static libc++ runtime).
+    set_target_properties(main PROPERTIES LINKER_LANGUAGE CXX)
 else()
     add_executable(meritous WIN32 ${MERITOUS_SOURCES})
     set(MERITOUS_TARGET meritous)
