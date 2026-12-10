@@ -216,3 +216,33 @@ sets the window size, for example `2392x1080` for the phone's aspect ratio.
   confirm."; no errors in logcat.
 * Not tested yet: a physical gamepad, multitouch on a real hand (moving while
   holding PSI).
+
+## Stage 5: on-device testing and fixes
+
+Tested on the test phone (Android 17) over adb:
+
+* Home and back again: no crash; the game comes back paused (II to resume).
+* II, MAP, ? and MENU work; the joystick scrolls the help file and MENU
+  closes it.
+* Saving: on the save tile the prompt reads "Press USE to record your
+  progress"; USE writes `files/SaveFile.sav` (about 580 KB) in the app's
+  private storage. After a force-stop, the title shows Continue, and tapping
+  it loads the same dungeon.
+* Two fingers at once (desktop autotest, as adb can only send one): moving
+  while holding PSI works, the shot fires on release, and movement carries on.
+
+Fixes:
+
+* **Native code is optimised in debug APKs.** Gradle's debug variant compiled
+  everything at `-O0`; `CMakeLists.txt` now swaps that for `-O2` on Android.
+  During gameplay the game thread went from about 40% to about 23% of one
+  core (simpleperf showed most of the time in the frame conversion loop).
+* **SDL's HID receiver on Android 14+.** `HIDDeviceManager.java` (copied from
+  SDL 2.32.10) registered its USB/Bluetooth broadcast receivers without an
+  export flag, which Android 14+ rejects, so SDL's HIDAPI gamepad support
+  failed to start (`hid_init threw an exception`). It now passes
+  `Context.RECEIVER_EXPORTED` on API 33+, as SDL 3 does. This is the only
+  change to SDL's Java sources.
+
+Known and harmless: a key from a hardware keyboard (or `adb shell input
+keyevent`) hides the touch overlay until the next touch. That is by design.

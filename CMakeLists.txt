@@ -33,6 +33,18 @@ endif()
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
+# Gradle's debug variant builds with CMAKE_BUILD_TYPE=Debug, which the NDK
+# compiles at -O0. The game then spends about half a core converting frames, so
+# optimise native code in debug APKs too (debug info is kept).
+if(ANDROID)
+    foreach(lang C CXX)
+        string(REPLACE "-O0" "-O2" CMAKE_${lang}_FLAGS_DEBUG "${CMAKE_${lang}_FLAGS_DEBUG}")
+        if(NOT CMAKE_${lang}_FLAGS_DEBUG MATCHES "-O2")
+            string(APPEND CMAKE_${lang}_FLAGS_DEBUG " -O2")
+        endif()
+    endforeach()
+endif()
+
 # --- SDL2 -------------------------------------------------------------------
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
